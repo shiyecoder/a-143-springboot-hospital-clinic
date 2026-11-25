@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.mapper.AppointmentMapper">
+
+    <resultMap id="BaseResultMap" type="com.hospital.entity.Appointment">
+        <id column="id" property="id"/>
+        <result column="appointment_no" property="appointmentNo"/>
+        <result column="patient_id" property="patientId"/>
+        <result column="doctor_id" property="doctorId"/>
+        <result column="dept_id" property="deptId"/>
+        <result column="schedule_id" property="scheduleId"/>
+        <result column="appointment_date" property="appointmentDate"/>
+        <result column="time_period" property="timePeriod"/>
+        <result column="status" property="status"/>
+        <result column="queue_number" property="queueNumber"/>
+        <result column="registration_fee" property="registrationFee"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="patient_name" property="patientName"/>
+        <result column="doctor_name" property="doctorName"/>
+        <result column="dept_name" property="deptName"/>
+    </resultMap>
+
+    <sql id="selectAppointmentJoin">
+        SELECT a.id, a.appointment_no, a.patient_id, a.doctor_id, a.dept_id,
+               a.schedule_id, a.appointment_date, a.time_period, a.status,
+               a.queue_number, a.registration_fee, a.remark,
+               a.create_time, a.update_time,
+               u.real_name AS patient_name,
+               d.name AS doctor_name,
+               dep.dept_name
+        FROM appointment a
+        LEFT JOIN sys_user u ON a.patient_id = u.id
+        LEFT JOIN doctor d ON a.doctor_id = d.id
+        LEFT JOIN department dep ON a.dept_id = dep.id
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        <include refid="selectAppointmentJoin"/>
+        WHERE a.id = #{id}
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        <include refid="selectAppointmentJoin"/>
+        <where>
+            <if test="patientId != null">
+                AND a.patient_id = #{patientId}
+            </if>
+            <if test="doctorId != null">
+                AND a.doctor_id = #{doctorId}
+            </if>
+            <if test="deptId != null">
+                AND a.dept_id = #{deptId}
+            </if>
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+            <if test="appointmentDate != null">
+                AND a.appointment_date = #{appointmentDate}
+            </if>
+            <if test="patientName != null and patientName != ''">
+                AND u.real_name LIKE CONCAT('%', #{patientName}, '%')
+            </if>
+            <if test="doctorName != null and doctorName != ''">
+                AND d.name LIKE CONCAT('%', #{doctorName}, '%')
+            </if>
+        </where>
+        ORDER BY a.create_time DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO appointment(appointment_no, patient_id, doctor_id, dept_id,
+                                schedule_id, appointment_date, time_period, status,
+                                queue_number, registration_fee, remark, create_time)
+        VALUES(#{appointmentNo}, #{patientId}, #{doctorId}, #{deptId},
+               #{scheduleId}, #{appointmentDate}, #{timePeriod}, #{status},
+               #{queueNumber}, #{registrationFee}, #{remark}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE appointment
+        <set>
+            <if test="appointmentNo != null">appointment_no = #{appointmentNo},</if>
+            <if test="patientId != null">patient_id = #{patientId},</if>
+            <if test="doctorId != null">doctor_id = #{doctorId},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="scheduleId != null">schedule_id = #{scheduleId},</if>
+            <if test="appointmentDate != null">appointment_date = #{appointmentDate},</if>
+            <if test="timePeriod != null">time_period = #{timePeriod},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="queueNumber != null">queue_number = #{queueNumber},</if>
+            <if test="registrationFee != null">registration_fee = #{registrationFee},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM appointment WHERE id = #{id}
+    </delete>
+
+    <update id="updateStatus">
+        UPDATE appointment SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="selectTodayCount" resultType="int">
+        SELECT COUNT(*) FROM appointment WHERE DATE(appointment_date) = CURDATE()
+    </select>
+
+    <select id="selectCountByDateRange" resultType="int">
+        SELECT COUNT(*) FROM appointment
+        WHERE appointment_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <select id="selectCountByDeptId" resultType="int">
+        SELECT COUNT(*) FROM appointment WHERE dept_id = #{deptId}
+    </select>
+
+    <select id="selectCountByStatus" resultType="int">
+        SELECT COUNT(*) FROM appointment WHERE status = #{status}
+    </select>
+
+    <select id="selectCountByDoctorId" resultType="int">
+        SELECT COUNT(*) FROM appointment WHERE doctor_id = #{doctorId}
+    </select>
+
+</mapper>

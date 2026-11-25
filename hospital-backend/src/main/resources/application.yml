@@ -1,0 +1,57 @@
+# ============================
+# 智能医院门诊管理系统 - 应用配置文件
+# ============================
+
+server:
+  # 服务端口号
+  port: 8083
+
+spring:
+  # 数据源配置（MySQL 数据库）
+  datasource:
+    # 数据库连接地址
+    url: jdbc:mysql://localhost:3306/hospital_outpatient?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    # 数据库用户名
+    username: root
+    # 数据库密码
+    password: 123456
+    # 数据库驱动类名
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      # 单个文件最大大小
+      max-file-size: 10MB
+      # 请求最大大小
+      max-request-size: 10MB
+
+  # Jackson 序列化配置
+  jackson:
+    # 日期格式化模式
+    date-format: yyyy-MM-dd HH:mm:ss
+    # 时区设置为上海（东八区）
+    time-zone: Asia/Shanghai
+
+# MyBatis 配置
+mybatis:
+  # Mapper XML 文件路径
+  mapper-locations: classpath:mapper/*.xml
+  # 实体类别名包路径（简化 XML 中的类型引用）
+  type-aliases-package: com.hospital.entity
+  configuration:
+    # 开启驼峰命名自动映射（数据库下划线字段 -> Java 驼峰属性）
+    map-underscore-to-camel-case: true
+
+# PageHelper 分页插件配置
+pagehelper:
+  # 数据库方言
+  helper-dialect: mysql
+  # 合理化分页参数（页码小于1时查第一页，大于总页数时查最后一页）
+  reasonable: true
+  # 支持通过 Mapper 接口参数来传递分页参数
+  support-methods-arguments: true
+
+# 自定义文件上传路径配置
+file:
+  upload-path: ${user.dir}/

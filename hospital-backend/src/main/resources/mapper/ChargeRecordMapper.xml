@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.mapper.ChargeRecordMapper">
+
+    <resultMap id="BaseResultMap" type="com.hospital.entity.ChargeRecord">
+        <id column="id" property="id"/>
+        <result column="charge_no" property="chargeNo"/>
+        <result column="patient_id" property="patientId"/>
+        <result column="appointment_id" property="appointmentId"/>
+        <result column="charge_type" property="chargeType"/>
+        <result column="amount" property="amount"/>
+        <result column="pay_method" property="payMethod"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="patient_name" property="patientName"/>
+    </resultMap>
+
+    <sql id="selectChargeJoin">
+        SELECT cr.id, cr.charge_no, cr.patient_id, cr.appointment_id, cr.charge_type,
+               cr.amount, cr.pay_method, cr.status, cr.remark,
+               cr.create_time, cr.update_time,
+               u.real_name AS patient_name
+        FROM charge_record cr
+        LEFT JOIN sys_user u ON cr.patient_id = u.id
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        <include refid="selectChargeJoin"/>
+        WHERE cr.id = #{id}
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        <include refid="selectChargeJoin"/>
+        <where>
+            <if test="patientId != null">
+                AND cr.patient_id = #{patientId}
+            </if>
+            <if test="chargeType != null">
+                AND cr.charge_type = #{chargeType}
+            </if>
+            <if test="status != null">
+                AND cr.status = #{status}
+            </if>
+            <if test="startDate != null">
+                AND cr.create_time &gt;= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND cr.create_time &lt;= #{endDate}
+            </if>
+            <if test="patientName != null and patientName != ''">
+                AND u.real_name LIKE CONCAT('%', #{patientName}, '%')
+            </if>
+        </where>
+        ORDER BY cr.create_time DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO charge_record(charge_no, patient_id, appointment_id, charge_type,
+                                  amount, pay_method, status, remark, create_time)
+        VALUES(#{chargeNo}, #{patientId}, #{appointmentId}, #{chargeType},
+               #{amount}, #{payMethod}, #{status}, #{remark}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE charge_record
+        <set>
+            <if test="chargeNo != null">charge_no = #{chargeNo},</if>
+            <if test="patientId != null">patient_id = #{patientId},</if>
+            <if test="appointmentId != null">appointment_id = #{appointmentId},</if>
+            <if test="chargeType != null">charge_type = #{chargeType},</if>
+            <if test="amount != null">amount = #{amount},</if>
+            <if test="payMethod != null">pay_method = #{payMethod},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM charge_record WHERE id = #{id}
+    </delete>
+
+    <update id="updateStatus">
+        UPDATE charge_record SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="selectTodayIncome" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0)
+        FROM charge_record
+        WHERE DATE(create_time) = CURDATE() AND status = 1
+    </select>
+
+    <select id="selectIncomeByDateRange" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0)
+        FROM charge_record
+        WHERE create_time BETWEEN #{startDate} AND #{endDate} AND status = 1
+    </select>
+
+</mapper>

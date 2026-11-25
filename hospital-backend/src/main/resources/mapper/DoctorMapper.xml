@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.mapper.DoctorMapper">
+
+    <resultMap id="BaseResultMap" type="com.hospital.entity.Doctor">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="dept_id" property="deptId"/>
+        <result column="name" property="name"/>
+        <result column="gender" property="gender"/>
+        <result column="title" property="title"/>
+        <result column="specialty" property="specialty"/>
+        <result column="introduction" property="introduction"/>
+        <result column="photo" property="photo"/>
+        <result column="phone" property="phone"/>
+        <result column="consultation_fee" property="consultationFee"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="dept_name" property="deptName"/>
+    </resultMap>
+
+    <sql id="selectDoctorJoin">
+        SELECT d.id, d.user_id, d.dept_id, d.name, d.gender, d.title,
+               d.specialty, d.introduction, d.photo, d.phone,
+               d.consultation_fee, d.status, d.create_time, d.update_time,
+               dep.dept_name
+        FROM doctor d
+        LEFT JOIN department dep ON d.dept_id = dep.id
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        <include refid="selectDoctorJoin"/>
+        WHERE d.id = #{id}
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        <include refid="selectDoctorJoin"/>
+        <where>
+            <if test="name != null and name != ''">
+                AND d.name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="deptId != null">
+                AND d.dept_id = #{deptId}
+            </if>
+            <if test="title != null and title != ''">
+                AND d.title LIKE CONCAT('%', #{title}, '%')
+            </if>
+        </where>
+        ORDER BY d.create_time DESC
+    </select>
+
+    <select id="selectByDeptId" resultMap="BaseResultMap">
+        <include refid="selectDoctorJoin"/>
+        WHERE d.dept_id = #{deptId}
+        ORDER BY d.create_time DESC
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        <include refid="selectDoctorJoin"/>
+        WHERE d.user_id = #{userId}
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(*) FROM doctor
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO doctor(user_id, dept_id, name, gender, title, specialty,
+                           introduction, photo, phone, consultation_fee, status, create_time)
+        VALUES(#{userId}, #{deptId}, #{name}, #{gender}, #{title}, #{specialty},
+               #{introduction}, #{photo}, #{phone}, #{consultationFee}, #{status}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE doctor
+        <set>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="deptId != null">dept_id = #{deptId},</if>
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="specialty != null">specialty = #{specialty},</if>
+            <if test="introduction != null">introduction = #{introduction},</if>
+            <if test="photo != null">photo = #{photo},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="consultationFee != null">consultation_fee = #{consultationFee},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM doctor WHERE id = #{id}
+    </delete>
+
+</mapper>

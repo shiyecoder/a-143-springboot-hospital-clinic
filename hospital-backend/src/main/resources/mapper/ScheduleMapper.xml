@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hospital.mapper.ScheduleMapper">
+
+    <resultMap id="BaseResultMap" type="com.hospital.entity.Schedule">
+        <id column="id" property="id"/>
+        <result column="doctor_id" property="doctorId"/>
+        <result column="schedule_date" property="scheduleDate"/>
+        <result column="time_period" property="timePeriod"/>
+        <result column="max_patients" property="maxPatients"/>
+        <result column="current_patients" property="currentPatients"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="doctor_name" property="doctorName"/>
+        <result column="dept_name" property="deptName"/>
+    </resultMap>
+
+    <sql id="selectScheduleJoin">
+        SELECT s.id, s.doctor_id, s.schedule_date, s.time_period,
+               s.max_patients, s.current_patients, s.status,
+               s.create_time, s.update_time,
+               d.name AS doctor_name, dep.dept_name
+        FROM schedule s
+        LEFT JOIN doctor d ON s.doctor_id = d.id
+        LEFT JOIN department dep ON d.dept_id = dep.id
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        <include refid="selectScheduleJoin"/>
+        WHERE s.id = #{id}
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        <include refid="selectScheduleJoin"/>
+        <where>
+            <if test="doctorId != null">
+                AND s.doctor_id = #{doctorId}
+            </if>
+            <if test="scheduleDate != null">
+                AND s.schedule_date = #{scheduleDate}
+            </if>
+            <if test="timePeriod != null">
+                AND s.time_period = #{timePeriod}
+            </if>
+        </where>
+        ORDER BY s.schedule_date DESC, s.time_period ASC
+    </select>
+
+    <select id="selectByDoctorAndDate" resultMap="BaseResultMap">
+        <include refid="selectScheduleJoin"/>
+        WHERE s.doctor_id = #{doctorId} AND s.schedule_date = #{scheduleDate}
+        ORDER BY s.time_period ASC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO schedule(doctor_id, schedule_date, time_period,
+                             max_patients, current_patients, status, create_time)
+        VALUES(#{doctorId}, #{scheduleDate}, #{timePeriod},
+               #{maxPatients}, #{currentPatients}, #{status}, NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE schedule
+        <set>
+            <if test="doctorId != null">doctor_id = #{doctorId},</if>
+            <if test="scheduleDate != null">schedule_date = #{scheduleDate},</if>
+            <if test="timePeriod != null">time_period = #{timePeriod},</if>
+            <if test="maxPatients != null">max_patients = #{maxPatients},</if>
+            <if test="currentPatients != null">current_patients = #{currentPatients},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM schedule WHERE id = #{id}
+    </delete>
+
+    <update id="incrementCurrentPatients">
+        UPDATE schedule SET current_patients = current_patients + 1, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="decrementCurrentPatients">
+        UPDATE schedule SET current_patients = GREATEST(current_patients - 1, 0), update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>
